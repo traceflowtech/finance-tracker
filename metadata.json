@@ -1,0 +1,6 @@
+{
+  "name": "Kaasu",
+  "description": "Privacy-first personal finance assistant for Indian bank and UPI SMS parsing, daily safe-to-spend budgets, IOU ledger, cash-flow forecasting, and bilingual AI insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

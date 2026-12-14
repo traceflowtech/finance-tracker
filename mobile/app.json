@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Kaasu",
+    "slug": "kaasu-finance",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.kaasu.finance",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#059669"
+      },
+      "permissions": [
+        "android.permission.READ_SMS",
+        "android.permission.RECEIVE_SMS",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED"
+      ]
+    },
+    "plugins": [
+      "./plugins/withKaasuAndroidSms",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Unlock Kaasu with biometrics."
+        }
+      ],
+      "expo-secure-store"
+    ]
+  }
+}
