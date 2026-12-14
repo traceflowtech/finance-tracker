@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { createInitialFinanceState } from '../lib/seedData';
+import {
+  createEmptyFinanceState,
+  createInitialFinanceState,
+  DEFAULT_CATEGORIES,
+} from '../lib/seedData';
 import type {
   Account,
   Budget,
@@ -15,7 +19,7 @@ import type {
   UserProfile,
 } from '../types/finance';
 
-const STORAGE_KEY = 'kaasu_finance_state_v1';
+const STORAGE_KEY = 'kaasu_finance_state_v2';
 
 function makeId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -31,9 +35,9 @@ function loadInitialState(): FinanceState {
       }
     }
   } catch {
-    // Fallback to clean seed state
+    // Fallback to clean onboarding state
   }
-  return createInitialFinanceState();
+  return createEmptyFinanceState();
 }
 
 export function useFinanceStore() {
@@ -397,32 +401,109 @@ export function useFinanceStore() {
     }));
   }, []);
 
+  const completeOnboarding = useCallback(
+    (payload: {
+      profile: Partial<UserProfile>;
+      accounts: Omit<Account, 'id'>[];
+      budgets: Budget[];
+      initialTransactions?: Omit<Transaction, 'id'>[];
+    }) => {
+      setState((prev) => {
+        const createdAccounts: Account[] =
+          payload.accounts.length > 0
+            ? payload.accounts.map((a, idx) => ({ ...a, id: `acc-${idx + 1}-${Date.now().toString(36)}` }))
+            : [
+                {
+                  id: 'acc-cash',
+                  type: 'cash',
+                  name: 'Cash Wallet',
+                  institution: 'On Hand',
+                  last4: 'CASH',
+                  openingBalance: 0,
+                  currentBalance: 0,
+                },
+              ];
+
+        const firstAccId = createdAccounts[0].id;
+        const importedTxs: Transaction[] = (payload.initialTransactions ?? []).map((tx, idx) => ({
+          ...tx,
+          id: `tx-init-${idx + 1}-${Date.now().toString(36)}`,
+          accountId: tx.accountId || firstAccId,
+        }));
+
+        return {
+          ...prev,
+          profile: {
+            ...prev.profile,
+            ...payload.profile,
+            onboarded: true,
+          },
+          accounts: createdAccounts,
+          budgets: payload.budgets,
+          transactions: importedTxs,
+          ious: [],
+          people: [],
+          reminders: [],
+          goals: [],
+          rawMessages: [],
+          dismissedAlertIds: [],
+        };
+      });
+    },
+    []
+  );
+
+  const importBackupJson = useCallback((jsonText: string): { ok: boolean; error?: string } => {
+    try {
+      const parsed = JSON.parse(jsonText) as Partial<FinanceState>;
+      if (!parsed || typeof parsed !== 'object' || !parsed.profile || !Array.isArray(parsed.accounts)) {
+        return { ok: false, error: 'Invalid Kaasu backup file. Expected an exported kaasu-backup.json.' };
+      }
+      const empty = createEmptyFinanceState();
+      const hydrated: FinanceState = {
+        ...empty,
+        ...parsed,
+        profile: {
+          ...empty.profile,
+          ...parsed.profile,
+          onboarded: true,
+        },
+        categories:
+          Array.isArray(parsed.categories) && parsed.categories.length > 0
+            ? parsed.categories
+            : DEFAULT_CATEGORIES,
+        accounts: parsed.accounts,
+        transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+        budgets: Array.isArray(parsed.budgets) ? parsed.budgets : [],
+        people: Array.isArray(parsed.people) ? parsed.people : [],
+        ious: Array.isArray(parsed.ious) ? parsed.ious : [],
+        reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+        goals: Array.isArray(parsed.goals) ? parsed.goals : [],
+        merchantRules: Array.isArray(parsed.merchantRules) ? parsed.merchantRules : empty.merchantRules,
+        rawMessages: [],
+        dismissedAlertIds: Array.isArray(parsed.dismissedAlertIds) ? parsed.dismissedAlertIds : [],
+      };
+      setState(hydrated);
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Could not read JSON file. Please select a valid backup.' };
+    }
+  }, []);
+
+  const restartOnboarding = useCallback(() => {
+    setState((prev) => ({
+      ...prev,
+      profile: { ...prev.profile, onboarded: false },
+    }));
+  }, []);
+
   const resetToSampleData = useCallback(() => {
     const fresh = createInitialFinanceState();
     setState(fresh);
   }, []);
 
   const deleteAllData = useCallback(() => {
-    const empty: FinanceState = {
-      ...createInitialFinanceState(),
-      transactions: [],
-      ious: [],
-      reminders: [],
-      goals: [],
-      rawMessages: [],
-      dismissedAlertIds: [],
-      accounts: [
-        {
-          id: 'acc-cash',
-          type: 'cash',
-          name: 'Cash Wallet',
-          institution: 'On Hand',
-          last4: 'CASH',
-          openingBalance: 0,
-          currentBalance: 0,
-        },
-      ],
-    };
+    const empty = createEmptyFinanceState();
     setState(empty);
   }, []);
 
@@ -449,6 +530,9 @@ export function useFinanceStore() {
     addAccount,
     logRawMessage,
     dismissAlert,
+    completeOnboarding,
+    importBackupJson,
+    restartOnboarding,
     resetToSampleData,
     deleteAllData,
   };

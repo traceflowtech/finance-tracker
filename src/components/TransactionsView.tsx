@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Check, Search, Trash2, Wand2 } from 'lucide-react';
+import { Check, ChevronRight, Search, Trash2, Wand2, X } from 'lucide-react';
 import { filterTransactionsByProfile } from '../lib/analytics';
+import { getCategoryVisual } from '../lib/categoryIcons';
 import { formatFullDate, formatINR, formatTime, getCopy } from '../lib/i18n';
 import type { FinanceState, Transaction, TransactionType } from '../types/finance';
 
@@ -26,7 +27,7 @@ export function TransactionsView({
   const [typeFilter, setTypeFilter] = useState<'all' | TransactionType>('all');
   const [categoryFilter, setCategoryFilter] = useState<string>('all');
   const [reviewOnly, setReviewOnly] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
   const [ruleFeedback, setRuleFeedback] = useState<string | null>(null);
 
   const scoped = useMemo(
@@ -52,7 +53,6 @@ export function TransactionsView({
       .sort((a, b) => b.date.localeCompare(a.date));
   }, [scoped, query, typeFilter, categoryFilter, reviewOnly]);
 
-  // Group by YYYY-MM-DD
   const grouped = useMemo(() => {
     const map = new Map<string, Transaction[]>();
     for (const tx of filtered) {
@@ -63,6 +63,11 @@ export function TransactionsView({
     }
     return Array.from(map.entries());
   }, [filtered]);
+
+  const selectedTx = useMemo(
+    () => state.transactions.find((t) => t.id === selectedTxId) ?? null,
+    [state.transactions, selectedTxId]
+  );
 
   const getCategoryName = (id: string) => {
     const c = state.categories.find((cat) => cat.id === id);
@@ -83,71 +88,75 @@ export function TransactionsView({
   };
 
   return (
-    <div className="space-y-5">
-      {/* Filter Toolbar */}
-      <section className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111827]">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Search Input */}
-          <div className="relative flex-1 max-w-md">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={copy.transactions.searchPlaceholder}
-              className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-            />
-          </div>
-
-          {/* Segmented Type Filter */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
-              {(['all', 'debit', 'credit', 'transfer'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTypeFilter(t)}
-                  className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                    typeFilter === t
-                      ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
-                      : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {copy.transactions[t]}
-                </button>
-              ))}
-            </div>
-
-            <select
-              value={categoryFilter}
-              onChange={(e) => setCategoryFilter(e.target.value)}
-              aria-label="Filter by category"
-              className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-            >
-              <option value="all">All categories</option>
-              {state.categories.map((cat) => (
-                <option key={cat.id} value={cat.id}>
-                  {language === 'ml' ? cat.mlName : cat.name}
-                </option>
-              ))}
-            </select>
-
+    <div className="space-y-4 lg:space-y-5">
+      {/* Native Mobile Search & Horizontal Scroll Filter Bar */}
+      <section className="space-y-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={copy.transactions.searchPlaceholder}
+            className="min-h-[46px] w-full rounded-2xl border border-slate-200/80 bg-white pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-[#111827] dark:text-slate-100"
+          />
+          {query && (
             <button
               type="button"
-              onClick={() => setReviewOnly((v) => !v)}
-              className={`rounded-lg border px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-                reviewOnly
-                  ? 'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-500/60 dark:bg-amber-950/40 dark:text-amber-300'
-                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+
+        <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0">
+          {(['all', 'debit', 'credit', 'transfer'] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTypeFilter(t)}
+              className={`min-h-[38px] shrink-0 rounded-xl px-3.5 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap ${
+                typeFilter === t
+                  ? 'bg-emerald-600 text-white'
+                  : 'border border-slate-200/80 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300'
               }`}
             >
-              {copy.transactions.reviewQueue} ({reviewCount})
+              {copy.transactions[t]}
             </button>
-          </div>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => setReviewOnly((v) => !v)}
+            className={`min-h-[38px] shrink-0 rounded-xl border px-3.5 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap ${
+              reviewOnly
+                ? 'border-amber-500 bg-amber-50 text-amber-800 dark:border-amber-500/60 dark:bg-amber-950/40 dark:text-amber-300'
+                : 'border-slate-200/80 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300'
+            }`}
+          >
+            {copy.transactions.reviewQueue} ({reviewCount})
+          </button>
+
+          <select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            aria-label="Filter by category"
+            className="min-h-[38px] shrink-0 rounded-xl border border-slate-200/80 bg-white px-3 text-xs font-semibold text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-[#111827] dark:text-slate-200"
+          >
+            <option value="all">All categories</option>
+            {state.categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {language === 'ml' ? cat.mlName : cat.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         {ruleFeedback && (
-          <p className="mt-3 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+          <p className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
             {ruleFeedback}
           </p>
         )}
@@ -155,12 +164,14 @@ export function TransactionsView({
 
       {/* Grouped Transaction Ledger */}
       {grouped.length === 0 ? (
-        <section className="rounded-xl border border-slate-200 bg-white px-6 py-12 text-center dark:border-slate-800 dark:bg-[#111827]">
-          <p className="text-sm text-slate-500 dark:text-slate-400">{copy.transactions.empty}</p>
+        <section className="rounded-2xl border border-slate-200/80 bg-white px-6 py-12 text-center dark:border-slate-800 dark:bg-[#111827]">
+          <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
+            {copy.transactions.empty}
+          </p>
           <button
             type="button"
             onClick={onOpenQuickAdd}
-            className="mt-4 rounded-lg bg-emerald-600 px-4 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+            className="mt-4 min-h-[44px] rounded-xl bg-emerald-600 px-5 text-xs font-semibold text-white active:scale-95 hover:bg-emerald-700"
           >
             Add Transaction
           </button>
@@ -176,15 +187,12 @@ export function TransactionsView({
               .reduce((s, t) => s + t.amount, 0);
 
             return (
-              <section
-                key={day}
-                className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]"
-              >
-                <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-5 py-2.5 dark:border-slate-800 dark:bg-slate-900/50">
-                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <section key={day} className="space-y-1.5">
+                <div className="flex items-center justify-between px-1">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                     {formatFullDate(day)}
                   </span>
-                  <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-3 text-xs font-medium text-slate-500 dark:text-slate-400">
                     {dayInflow > 0 && (
                       <span className="num text-emerald-700 dark:text-emerald-400">
                         +{formatINR(dayInflow, hideAmounts)}
@@ -198,43 +206,47 @@ export function TransactionsView({
                   </div>
                 </div>
 
-                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:divide-slate-800/80 dark:border-slate-800 dark:bg-[#111827]">
                   {txs.map((tx) => {
-                    const isExpanded = expandedId === tx.id;
+                    const visual = getCategoryVisual(tx.categoryId, tx.type);
+                    const CatIcon = visual.icon;
                     return (
-                      <div key={tx.id}>
-                        <div
-                          onClick={() => setExpandedId(isExpanded ? null : tx.id)}
-                          className="flex cursor-pointer items-center justify-between gap-4 px-5 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/40"
-                        >
+                      <button
+                        key={tx.id}
+                        type="button"
+                        onClick={() => setSelectedTxId(tx.id)}
+                        className="flex min-h-[64px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors active:bg-slate-50 hover:bg-slate-50/70 sm:px-5 dark:active:bg-slate-800/60 dark:hover:bg-slate-800/40"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${visual.bg} ${visual.fg}`}
+                          >
+                            <CatIcon className="h-[18px] w-[18px]" />
+                          </span>
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="truncate text-sm font-medium text-slate-900 dark:text-slate-100">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
                                 {tx.merchant}
                               </span>
                               {tx.needsReview && (
-                                <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                                  · Needs review
-                                </span>
-                              )}
-                              {tx.isBusiness && (
-                                <span className="text-xs text-slate-500 dark:text-slate-400">
-                                  · Business
+                                <span className="shrink-0 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                  · Review
                                 </span>
                               )}
                             </div>
                             <p className="mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
-                              {getCategoryName(tx.categoryId)} · {getAccountName(tx.accountId)} ·{' '}
-                              {tx.source.toUpperCase()}
+                              {getCategoryName(tx.categoryId)} · {getAccountName(tx.accountId)}
                               {formatTime(tx.date) ? ` · ${formatTime(tx.date)}` : ''}
-                              {tx.tags.length > 0 ? ` · ${tx.tags.join(' ')}` : ''}
-                              {tx.taxSection ? ` · Tax ${tx.taxSection}` : ''}
+                              {tx.isBusiness ? ' · Business' : ''}
+                              {tx.taxSection ? ` · ${tx.taxSection}` : ''}
                             </p>
                           </div>
+                        </div>
 
-                          <div className="text-right shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="text-right">
                             <p
-                              className={`num text-sm font-semibold ${
+                              className={`num text-sm font-bold ${
                                 tx.type === 'credit'
                                   ? 'text-emerald-700 dark:text-emerald-400'
                                   : tx.type === 'transfer'
@@ -245,135 +257,199 @@ export function TransactionsView({
                               {tx.type === 'credit' ? '+' : tx.type === 'debit' ? '-' : ''}
                               {formatINR(tx.amount, hideAmounts)}
                             </p>
-                            {tx.refNo && (
-                              <p className="num text-[11px] text-slate-400">Ref {tx.refNo.slice(-8)}</p>
-                            )}
+                            <p className="num text-[10px] uppercase text-slate-400">
+                              {tx.refNo ? `Ref ${tx.refNo.slice(-6)}` : tx.source}
+                            </p>
                           </div>
+                          <ChevronRight className="h-4 w-4 text-slate-300 dark:text-slate-600" />
                         </div>
-
-                        {/* Inline Quick Edit Drawer */}
-                        {isExpanded && (
-                          <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-4 dark:border-slate-800 dark:bg-slate-900/50">
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                              <div>
-                                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">
-                                  Category
-                                </label>
-                                <select
-                                  value={tx.categoryId}
-                                  onChange={(e) =>
-                                    onUpdateTransaction(tx.id, {
-                                      categoryId: e.target.value,
-                                      needsReview: false,
-                                    })
-                                  }
-                                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                                >
-                                  {state.categories.map((cat) => (
-                                    <option key={cat.id} value={cat.id}>
-                                      {language === 'ml' ? cat.mlName : cat.name}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-
-                              <div>
-                                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">
-                                  Type
-                                </label>
-                                <select
-                                  value={tx.type}
-                                  onChange={(e) =>
-                                    onUpdateTransaction(tx.id, {
-                                      type: e.target.value as TransactionType,
-                                    })
-                                  }
-                                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                                >
-                                  <option value="debit">Expense (Debit)</option>
-                                  <option value="credit">Income (Credit)</option>
-                                  <option value="transfer">Self-Transfer (Excluded from spend)</option>
-                                </select>
-                              </div>
-
-                              <div>
-                                <label className="block text-xs font-medium text-slate-500 dark:text-slate-400">
-                                  India Tax Tag
-                                </label>
-                                <select
-                                  value={tx.taxSection ?? ''}
-                                  onChange={(e) =>
-                                    onUpdateTransaction(tx.id, {
-                                      taxSection: e.target.value as Transaction['taxSection'],
-                                    })
-                                  }
-                                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                                >
-                                  <option value="">None</option>
-                                  <option value="80C">Section 80C</option>
-                                  <option value="80D">Section 80D (Health)</option>
-                                  <option value="HRA">HRA (Rent)</option>
-                                </select>
-                              </div>
-                            </div>
-
-                            {tx.note && (
-                              <p className="mt-3 text-xs text-slate-600 dark:text-slate-400">
-                                Note: {tx.note}
-                                {tx.warrantyUntil ? ` · Warranty until ${tx.warrantyUntil}` : ''}
-                                {tx.mood ? ` · Mood: ${tx.mood}` : ''}
-                              </p>
-                            )}
-
-                            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleLearnRule(tx)}
-                                  className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-                                >
-                                  <Wand2 className="h-3.5 w-3.5" />
-                                  {copy.transactions.learnRule}
-                                </button>
-                                {tx.needsReview && (
-                                  <button
-                                    type="button"
-                                    onClick={() => onUpdateTransaction(tx.id, { needsReview: false })}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                  >
-                                    <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                    Approve
-                                  </button>
-                                )}
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onUpdateTransaction(tx.id, { isBusiness: !tx.isBusiness })
-                                  }
-                                  className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
-                                >
-                                  {tx.isBusiness ? 'Move to Personal' : 'Mark as Business'}
-                                </button>
-                              </div>
-
-                              <button
-                                type="button"
-                                onClick={() => onDeleteTransaction(tx.id)}
-                                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
               </section>
             );
           })}
+        </div>
+      )}
+
+      {/* Native Bottom Sheet Transaction Editor */}
+      {selectedTx && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Edit transaction"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSelectedTxId(null);
+          }}
+        >
+          <div className="animate-sheet-up flex max-h-[88dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-200 bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl sm:border dark:border-slate-800 dark:bg-[#111827]">
+            <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
+              <div className="h-1.5 w-11 rounded-full bg-slate-300 dark:bg-slate-700" />
+            </div>
+
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-6 dark:border-slate-800">
+              <div className="min-w-0">
+                <p className="truncate font-display text-base font-bold text-slate-900 dark:text-white">
+                  {selectedTx.merchant}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  {formatFullDate(selectedTx.date.slice(0, 10))}
+                  {formatTime(selectedTx.date) ? ` · ${formatTime(selectedTx.date)}` : ''} ·{' '}
+                  {selectedTx.source.toUpperCase()}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <span
+                  className={`num text-base font-bold ${
+                    selectedTx.type === 'credit'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-slate-900 dark:text-white'
+                  }`}
+                >
+                  {selectedTx.type === 'credit' ? '+' : selectedTx.type === 'debit' ? '-' : ''}
+                  {formatINR(selectedTx.amount, hideAmounts)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTxId(null)}
+                  aria-label="Close"
+                  className="flex h-9 w-9 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Category
+                  </label>
+                  <select
+                    value={selectedTx.categoryId}
+                    onChange={(e) =>
+                      onUpdateTransaction(selectedTx.id, {
+                        categoryId: e.target.value,
+                        needsReview: false,
+                      })
+                    }
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    {state.categories.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {language === 'ml' ? cat.mlName : cat.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    Type
+                  </label>
+                  <select
+                    value={selectedTx.type}
+                    onChange={(e) =>
+                      onUpdateTransaction(selectedTx.id, {
+                        type: e.target.value as TransactionType,
+                      })
+                    }
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    <option value="debit">Expense (Debit)</option>
+                    <option value="credit">Income (Credit)</option>
+                    <option value="transfer">Self-Transfer</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                    India Tax Tag
+                  </label>
+                  <select
+                    value={selectedTx.taxSection ?? ''}
+                    onChange={(e) =>
+                      onUpdateTransaction(selectedTx.id, {
+                        taxSection: e.target.value as Transaction['taxSection'],
+                      })
+                    }
+                    className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                  >
+                    <option value="">None</option>
+                    <option value="80C">Section 80C</option>
+                    <option value="80D">Section 80D</option>
+                    <option value="HRA">HRA (Rent)</option>
+                  </select>
+                </div>
+              </div>
+
+              {(selectedTx.note || selectedTx.refNo || selectedTx.tags.length > 0) && (
+                <div className="rounded-2xl bg-slate-50 p-3.5 text-xs leading-relaxed text-slate-600 dark:bg-slate-900/60 dark:text-slate-400">
+                  {selectedTx.note && <p>Note: {selectedTx.note}</p>}
+                  {selectedTx.refNo && <p className="num">UTR / Ref: {selectedTx.refNo}</p>}
+                  {selectedTx.tags.length > 0 && <p>Tags: {selectedTx.tags.join(' ')}</p>}
+                  {selectedTx.warrantyUntil && <p>Warranty until: {selectedTx.warrantyUntil}</p>}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => handleLearnRule(selectedTx)}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-semibold text-emerald-800 active:scale-[0.98] dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                >
+                  <Wand2 className="h-4 w-4" />
+                  {copy.transactions.learnRule}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateTransaction(selectedTx.id, { isBusiness: !selectedTx.isBusiness })
+                  }
+                  className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                >
+                  {selectedTx.isBusiness ? 'Move to Personal' : 'Mark as Business'}
+                </button>
+
+                {selectedTx.needsReview && (
+                  <button
+                    type="button"
+                    onClick={() => onUpdateTransaction(selectedTx.id, { needsReview: false })}
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <Check className="h-4 w-4 text-emerald-600" />
+                    Approve Category
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteTransaction(selectedTx.id);
+                    setSelectedTxId(null);
+                  }}
+                  className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-red-50/70 px-3.5 text-xs font-semibold text-red-700 active:scale-[0.98] dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Delete Entry
+                </button>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-100 px-5 py-3.5 sm:px-6 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setSelectedTxId(null)}
+                className="min-h-[46px] w-full rounded-2xl bg-slate-900 text-sm font-semibold text-white active:scale-[0.98] dark:bg-emerald-600"
+              >
+                Done
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

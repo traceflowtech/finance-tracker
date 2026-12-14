@@ -72,58 +72,58 @@ export function AccountsView({
 
   return (
     <div className="space-y-6">
-      {/* Net Worth Summary */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-          <p className="text-xs font-medium text-slate-500">Net Worth</p>
-          <p className="num mt-2 text-2xl font-semibold text-slate-900 dark:text-slate-50">
+      {/* Net Worth Summary: Compact Hero + 2-col on mobile, 3-col on sm+ */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:gap-4">
+        <div className="col-span-2 rounded-2xl bg-[#0B231E] p-5 text-white sm:col-span-1 dark:border dark:border-emerald-900/50 dark:bg-[#0D211D]">
+          <p className="text-xs font-medium text-emerald-100/75">Net Worth</p>
+          <p className="num mt-1.5 text-2xl font-bold text-white">
             {formatINR(metrics.netWorth, hideAmounts)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Assets minus liabilities</p>
+          <p className="mt-1 text-[11px] text-emerald-100/65">Assets minus liabilities</p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-          <p className="text-xs font-medium text-slate-500">Total Assets</p>
-          <p className="num mt-2 text-2xl font-semibold text-emerald-700 dark:text-emerald-400">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-[#111827]">
+          <p className="text-[11px] font-medium text-slate-500 sm:text-xs">Total Assets</p>
+          <p className="num mt-1.5 text-lg font-bold text-emerald-700 sm:text-2xl dark:text-emerald-400">
             {formatINR(metrics.totalAssets, hideAmounts)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Banks, cash, savings goals & IOUs lent</p>
+          <p className="mt-1 text-[11px] text-slate-500 sm:text-xs">Banks, cash & goals</p>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
-          <p className="text-xs font-medium text-slate-500">Total Liabilities</p>
-          <p className="num mt-2 text-2xl font-semibold text-red-600 dark:text-red-400">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-[#111827]">
+          <p className="text-[11px] font-medium text-slate-500 sm:text-xs">Liabilities</p>
+          <p className="num mt-1.5 text-lg font-bold text-red-600 sm:text-2xl dark:text-red-400">
             {formatINR(metrics.totalLiabilities, hideAmounts)}
           </p>
-          <p className="mt-1 text-xs text-slate-500">Credit card dues & borrowed IOUs</p>
+          <p className="mt-1 text-[11px] text-slate-500 sm:text-xs">Cards & borrowed IOUs</p>
         </div>
       </section>
 
       {/* Accounts List */}
       <section className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">
               Accounts & Wallets
             </h3>
             <p className="text-xs text-slate-500">
-              Only the last 4 digits are ever stored — never full account or card numbers.
+              Last 4 digits only — never full account or card numbers.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setShowAccForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white active:scale-95 hover:bg-emerald-700 whitespace-nowrap shrink-0"
           >
-            <Plus className="h-3.5 w-3.5" />
-            Add Account
+            <Plus className="h-4 w-4" />
+            Add
           </button>
         </div>
 
         {showAccForm && (
           <form
             onSubmit={handleSaveAccount}
-            className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 bg-white p-5 sm:grid-cols-6 dark:border-slate-800 dark:bg-[#111827]"
+            className="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 sm:grid-cols-6 sm:p-5 dark:border-slate-800 dark:bg-[#111827]"
           >
             <input
               type="text"
@@ -187,19 +187,23 @@ export function AccountsView({
             return (
               <div
                 key={acc.id}
-                className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]"
+                className="rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-[#111827]"
               >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      {acc.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      {acc.institution} · *{acc.last4}
-                      {acc.isBusiness ? ' · Business' : ''}
-                    </p>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-slate-900 dark:text-slate-100">
+                        {acc.name}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-slate-500">
+                        {acc.institution} · *{acc.last4}
+                        {acc.isBusiness ? ' · Business' : ''}
+                      </p>
+                    </div>
                   </div>
-                  <Icon className="h-4 w-4 text-slate-400" />
                 </div>
 
                 <p
@@ -235,8 +239,8 @@ export function AccountsView({
       </section>
 
       {/* Auto-Categorisation Merchant Rules & Custom Categories */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
+      <section className="grid grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-6">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Merchant Auto-Categorisation Rules
           </h3>
@@ -284,7 +288,7 @@ export function AccountsView({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-[#111827]">
           <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
             Custom Categories
           </h3>

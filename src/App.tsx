@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowLeftRight,
+  ChevronLeft,
   Eye,
   EyeOff,
   Home,
@@ -20,6 +21,7 @@ import { AiInsightsView } from './components/AiInsightsView';
 import { BudgetsView } from './components/BudgetsView';
 import { CaptureView } from './components/CaptureView';
 import { DashboardView } from './components/DashboardView';
+import { OnboardingFlow } from './components/OnboardingFlow';
 import { PeopleView } from './components/PeopleView';
 import { PinLockOverlay } from './components/PinLockOverlay';
 import { QuickAddModal } from './components/QuickAddModal';
@@ -55,9 +57,25 @@ export default function App() {
 
   const allTabs = [...primaryTabs, ...workspaceTabs];
   const currentTabMeta = allTabs.find((t) => t.id === activeTab) ?? primaryTabs[0];
+  const isSecondaryRoute = activeTab === 'capture' || activeTab === 'accounts' || activeTab === 'settings';
+  const showMobileFab = activeTab !== 'ai' && activeTab !== 'settings';
+
+  if (!state.profile.onboarded) {
+    return (
+      <OnboardingFlow
+        initialProfile={state.profile}
+        onUpdateProfile={store.updateProfile}
+        onCompleteNew={store.completeOnboarding}
+        onImportBackupJson={store.importBackupJson}
+        onLoadSampleDemo={store.resetToSampleData}
+      />
+    );
+  }
+
+  const userInitial = (state.profile.name?.trim()[0] || 'K').toUpperCase();
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-100">
+    <div className="min-h-screen bg-[#F4F6F8] text-slate-900 dark:bg-[#090E1A] dark:text-slate-100">
       {locked && pinEnabled && (
         <PinLockOverlay expectedPin={pinCode} onUnlock={() => setLocked(false)} />
       )}
@@ -66,7 +84,6 @@ export default function App() {
         {/* Desktop Sidebar Navigation (248px) */}
         <aside className="hidden w-[248px] shrink-0 flex-col justify-between border-r border-slate-200 bg-white px-4 py-5 lg:flex dark:border-slate-800 dark:bg-[#0F172A]">
           <div>
-            {/* Brand Wordmark */}
             <button
               type="button"
               onClick={() => setActiveTab('home')}
@@ -75,7 +92,6 @@ export default function App() {
               {copy.appName}
             </button>
 
-            {/* Primary 5 Tabs */}
             <nav className="mt-7 space-y-1" aria-label="Main navigation">
               {primaryTabs.map((item) => {
                 const Icon = item.icon;
@@ -85,7 +101,7 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                         : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
@@ -98,7 +114,6 @@ export default function App() {
               })}
             </nav>
 
-            {/* Secondary Workspace Views */}
             <div className="mt-6 border-t border-slate-100 pt-5 dark:border-slate-800">
               <p className="px-3 text-xs font-medium text-slate-400">Workspace</p>
               <nav className="mt-2 space-y-1" aria-label="Workspace navigation">
@@ -110,7 +125,7 @@ export default function App() {
                       key={item.id}
                       type="button"
                       onClick={() => setActiveTab(item.id)}
-                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors whitespace-nowrap ${
                         active
                           ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
                           : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-slate-100'
@@ -125,7 +140,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Quiet Sidebar Utilities (Privacy, Language, Theme) */}
           <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-slate-800">
             <div className="flex items-center justify-between gap-1 px-1">
               <button
@@ -177,77 +191,97 @@ export default function App() {
 
         {/* Main Content Viewport */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Clean Top Bar: Contextual Breadcrumb on Left, Single Primary Action on Right */}
-          <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-5 py-3.5 backdrop-blur-xs lg:px-8 dark:border-slate-800 dark:bg-[#0B1120]/95">
+          {/* Native Mobile App Bar (<lg, 52px compact chrome) */}
+          <header className="sticky top-0 z-30 flex h-[52px] items-center justify-between gap-2 border-b border-slate-200/70 bg-white/90 px-3 backdrop-blur-md lg:hidden dark:border-slate-800/80 dark:bg-[#090E1A]/90">
+            <div className="flex min-w-0 items-center gap-2">
+              {isSecondaryRoute ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('home')}
+                  aria-label="Back to Home"
+                  className="flex h-11 w-11 -ml-1 items-center justify-center rounded-full text-slate-700 active:bg-slate-100 dark:text-slate-200 dark:active:bg-slate-800"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+              ) : activeTab === 'home' ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('settings')}
+                  aria-label="Profile and Settings"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white active:scale-95"
+                >
+                  {userInitial}
+                </button>
+              ) : null}
+
+              <div className="min-w-0 pl-0.5">
+                {activeTab === 'home' ? (
+                  <div className="leading-tight">
+                    <p className="font-display truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
+                      {copy.appName}
+                    </p>
+                    {profileMode !== 'all' && (
+                      <p className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">
+                        {profileMode === 'business' ? 'Business mode' : 'Personal mode'}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <h1 className="font-display truncate text-[17px] font-bold tracking-tight text-slate-900 dark:text-white">
+                    {currentTabMeta.label}
+                  </h1>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center shrink-0">
+              <button
+                type="button"
+                onClick={() => store.updateProfile({ hideAmounts: !hideAmounts })}
+                aria-label={hideAmounts ? copy.privacy.showAmounts : copy.privacy.hideAmounts}
+                className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 active:bg-slate-100 dark:text-slate-300 dark:active:bg-slate-800"
+              >
+                {hideAmounts ? <Eye className="h-[18px] w-[18px]" /> : <EyeOff className="h-[18px] w-[18px]" />}
+              </button>
+
+              {activeTab !== 'settings' && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('settings')}
+                  aria-label="Settings"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-slate-600 active:bg-slate-100 dark:text-slate-300 dark:active:bg-slate-800"
+                >
+                  <Settings className="h-[18px] w-[18px]" />
+                </button>
+              )}
+            </div>
+          </header>
+
+          {/* Desktop Top Bar (lg+) */}
+          <header className="sticky top-0 z-30 hidden items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-8 py-3.5 backdrop-blur-xs lg:flex dark:border-slate-800 dark:bg-[#090E1A]/95">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-display text-base font-bold text-slate-900 lg:hidden dark:text-white whitespace-nowrap shrink-0">
-                {copy.appName}
-              </span>
-              <span className="text-slate-300 lg:hidden dark:text-slate-700">/</span>
-              <h1 className="truncate text-base font-semibold text-slate-900 lg:text-lg dark:text-slate-100">
+              <h1 className="truncate text-lg font-semibold text-slate-900 dark:text-slate-100">
                 {currentTabMeta.label}
               </h1>
               {profileMode !== 'all' && (
-                <span className="hidden text-xs text-slate-500 sm:inline">
+                <span className="text-xs text-slate-500">
                   · {profileMode === 'business' ? 'Business mode' : 'Personal mode'}
                 </span>
               )}
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Mobile quick access to workspace tabs (SMS, Accounts, Settings) */}
-              <div className="flex items-center gap-1 lg:hidden">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('capture')}
-                  aria-label="SMS & Import"
-                  className={`rounded-lg p-2 ${
-                    activeTab === 'capture'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                      : 'text-slate-500'
-                  }`}
-                >
-                  <MessageSquareText className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('accounts')}
-                  aria-label="Accounts"
-                  className={`rounded-lg p-2 ${
-                    activeTab === 'accounts'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                      : 'text-slate-500'
-                  }`}
-                >
-                  <Landmark className="h-4 w-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('settings')}
-                  aria-label="Settings"
-                  className={`rounded-lg p-2 ${
-                    activeTab === 'settings'
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                      : 'text-slate-500'
-                  }`}
-                >
-                  <Settings className="h-4 w-4" />
-                </button>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setQuickAddOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white transition-colors hover:bg-emerald-700 whitespace-nowrap shrink-0 sm:px-4 sm:text-sm"
-              >
-                <Plus className="h-4 w-4" />
-                {copy.quickAdd}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setQuickAddOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700 whitespace-nowrap shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              {copy.quickAdd}
+            </button>
           </header>
 
           {/* Main Workspace Container */}
-          <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 pb-24 lg:px-8 lg:pb-10">
+          <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pt-4 pb-28 lg:px-8 lg:py-6 lg:pb-10">
             {activeTab === 'home' && (
               <DashboardView
                 state={state}
@@ -316,6 +350,8 @@ export default function App() {
                 state={state}
                 onUpdateProfile={store.updateProfile}
                 onLockNow={() => setLocked(true)}
+                onImportBackupJson={store.importBackupJson}
+                onRestartOnboarding={store.restartOnboarding}
                 onResetSample={store.resetToSampleData}
                 onDeleteAll={store.deleteAllData}
               />
@@ -324,10 +360,22 @@ export default function App() {
         </div>
       </div>
 
-      {/* Mobile Bottom 5-Tab Navigation Bar */}
+      {/* Mobile Floating Thumb-Zone Quick Add Action Button */}
+      {showMobileFab && (
+        <button
+          type="button"
+          onClick={() => setQuickAddOpen(true)}
+          aria-label={copy.quickAdd}
+          className="fixed right-4 bottom-[74px] z-30 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-600 text-white shadow-lg shadow-emerald-600/30 transition-transform active:scale-95 hover:bg-emerald-700 lg:hidden"
+        >
+          <Plus className="h-6 w-6" strokeWidth={2.5} />
+        </button>
+      )}
+
+      {/* Native Mobile Bottom 5-Tab Bar (60px height) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white/95 backdrop-blur-xs lg:hidden dark:border-slate-800 dark:bg-[#0F172A]/95"
+        className="fixed inset-x-0 bottom-0 z-30 grid h-[60px] grid-cols-5 items-center border-t border-slate-200/80 bg-white/95 px-1 backdrop-blur-md lg:hidden dark:border-slate-800/80 dark:bg-[#0F172A]/95"
       >
         {primaryTabs.map((item) => {
           const Icon = item.icon;
@@ -337,20 +385,28 @@ export default function App() {
               key={item.id}
               type="button"
               onClick={() => setActiveTab(item.id)}
-              className={`flex min-h-[56px] flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium transition-colors ${
+              className={`flex h-full min-h-[48px] flex-col items-center justify-center gap-0.5 transition-transform active:scale-95 ${
                 active
                   ? 'text-emerald-700 dark:text-emerald-400'
                   : 'text-slate-500 dark:text-slate-400'
               }`}
             >
-              <Icon className="h-4 w-4" />
-              <span className="truncate max-w-full">{item.label}</span>
+              <span
+                className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
+                  active ? 'bg-emerald-100/90 dark:bg-emerald-950/80' : ''
+                }`}
+              >
+                <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.9} />
+              </span>
+              <span className="max-w-full truncate text-[10px] font-semibold tracking-tight">
+                {item.label}
+              </span>
             </button>
           );
         })}
       </nav>
 
-      {/* Quick Add Modal */}
+      {/* Quick Add Sheet (Bottom Sheet on Mobile, Centered Modal on Desktop) */}
       <QuickAddModal
         open={quickAddOpen}
         state={state}

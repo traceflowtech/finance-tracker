@@ -203,8 +203,8 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
   return (
     <div className="space-y-6">
       {/* Sub-Tabs & Language Selector */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:px-0">
           {([
             { id: 'chat', label: copy.ai.chatTab },
             { id: 'report', label: copy.ai.reportTab },
@@ -216,10 +216,10 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
               key={t.id}
               type="button"
               onClick={() => setSubTab(t.id)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              className={`min-h-[40px] shrink-0 rounded-xl px-3.5 text-xs font-semibold transition-all active:scale-95 whitespace-nowrap ${
                 subTab === t.id
-                  ? 'bg-white text-slate-900 shadow-xs dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-600 hover:text-slate-900 dark:text-slate-400'
+                  ? 'bg-emerald-600 text-white'
+                  : 'border border-slate-200/80 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111827] dark:text-slate-300'
               }`}
             >
               {t.label}
@@ -227,11 +227,11 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
           ))}
         </div>
 
-        <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs dark:border-slate-700 dark:bg-slate-900">
+        <div className="inline-flex self-start rounded-xl border border-slate-200/80 bg-white p-1 text-xs sm:self-auto dark:border-slate-800 dark:bg-[#111827]">
           <button
             type="button"
             onClick={() => setAiLang('en')}
-            className={`rounded-md px-2.5 py-1 font-medium ${
+            className={`min-h-[32px] rounded-lg px-3 font-semibold ${
               aiLang === 'en' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-500'
             }`}
           >
@@ -240,7 +240,7 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
           <button
             type="button"
             onClick={() => setAiLang('ml')}
-            className={`rounded-md px-2.5 py-1 font-medium ${
+            className={`min-h-[32px] rounded-lg px-3 font-semibold ${
               aiLang === 'ml' ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900' : 'text-slate-500'
             }`}
           >
@@ -251,7 +251,7 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
 
       {/* TAB 1: AI CHAT ASSISTANT */}
       {subTab === 'chat' && (
-        <section className="flex flex-col rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]">
+        <section className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-[#111827]">
           <div className="border-b border-slate-100 px-5 py-3.5 dark:border-slate-800">
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Grounded on your anonymized {summary.month} ledger summary · Account numbers & raw SMS stay on device
@@ -259,17 +259,17 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
           </div>
 
           {/* Messages */}
-          <div className="max-h-[420px] min-h-[280px] space-y-4 overflow-y-auto p-5">
+          <div className="max-h-[440px] min-h-[280px] space-y-3.5 overflow-y-auto p-4 sm:p-5">
             {messages.map((m, idx) => (
               <div
                 key={idx}
                 className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap ${
+                  className={`max-w-[88%] px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap sm:max-w-[82%] ${
                     m.role === 'user'
-                      ? 'bg-emerald-600 text-white'
-                      : 'border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                      ? 'rounded-2xl rounded-br-md bg-emerald-600 text-white'
+                      : 'rounded-2xl rounded-bl-md border border-slate-200/80 bg-slate-50 text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
                   }`}
                 >
                   {m.text}
@@ -288,13 +288,13 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
           </div>
 
           {/* Quick Prompt Suggestions */}
-          <div className="flex flex-wrap gap-2 border-t border-slate-100 px-5 py-3 dark:border-slate-800">
+          <div className="no-scrollbar flex gap-2 overflow-x-auto border-t border-slate-100 px-4 py-3 sm:flex-wrap sm:px-5 dark:border-slate-800">
             {quickPrompts.map((qp) => (
               <button
                 key={qp}
                 type="button"
                 onClick={() => sendChat(qp)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300"
+                className="min-h-[36px] shrink-0 rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 active:scale-95 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-300"
               >
                 {qp}
               </button>
@@ -307,22 +307,23 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
               e.preventDefault();
               sendChat(chatInput);
             }}
-            className="flex items-center gap-2 border-t border-slate-100 p-4 dark:border-slate-800"
+            className="flex items-center gap-2 border-t border-slate-100 p-3.5 sm:p-4 dark:border-slate-800"
           >
             <input
               type="text"
               value={chatInput}
               onChange={(e) => setChatInput(e.target.value)}
               placeholder={copy.ai.askPlaceholder}
-              className="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="min-h-[46px] flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-4 text-sm text-slate-900 focus:border-emerald-500 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
             <button
               type="submit"
               disabled={!chatInput.trim() || chatLoading}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              aria-label="Send message"
+              className="inline-flex min-h-[46px] min-w-[46px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-600 px-3.5 text-sm font-semibold text-white active:scale-95 hover:bg-emerald-700 disabled:opacity-50 sm:px-4"
             >
               <Send className="h-4 w-4" />
-              Ask
+              <span className="hidden sm:inline">Ask</span>
             </button>
           </form>
         </section>
@@ -330,7 +331,7 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
 
       {/* TAB 2: WEEKLY & MONTHLY AI EXPENSE ANALYSIS */}
       {subTab === 'report' && (
-        <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]">
+        <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#111827]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -454,7 +455,7 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
 
       {/* TAB 3: 30-90 DAY CASH-FLOW FORECAST */}
       {subTab === 'forecast' && (
-        <section className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]">
+        <section className="space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#111827]">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
@@ -548,7 +549,7 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form
             onSubmit={handleCheckAffordability}
-            className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 lg:col-span-6 dark:border-slate-800 dark:bg-[#111827]"
+            className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 lg:col-span-6 dark:border-slate-800 dark:bg-[#111827]"
           >
             <div className="flex items-center gap-2">
               <Calculator className="h-4 w-4 text-emerald-600" />
@@ -635,7 +636,7 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
             {affordError && <p className="text-xs text-red-600">{affordError}</p>}
           </form>
 
-          <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 lg:col-span-6 dark:border-slate-800 dark:bg-[#111827]">
+          <div className="space-y-5 rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 lg:col-span-6 dark:border-slate-800 dark:bg-[#111827]">
             <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               Instant Cash-Flow Impact
             </h4>
@@ -706,7 +707,7 @@ export function AiInsightsView({ state }: AiInsightsViewProps) {
 
       {/* TAB 5: FINANCIAL HEALTH SCORE (TRANSPARENT DATA FORMULA) */}
       {subTab === 'health' && (
-        <section className="rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-[#111827]">
+        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-[#111827]">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <p className="text-xs font-medium text-slate-500">Calculated strictly from your ledger</p>

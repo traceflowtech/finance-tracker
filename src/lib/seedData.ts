@@ -611,3 +611,53 @@ export function createInitialFinanceState(): FinanceState {
     dismissedAlertIds: [],
   };
 }
+
+export function suggestBudgetsForMonthlyLimit(monthlyBudget: number): FinanceState['budgets'] {
+  const base = Math.max(5000, Math.round(monthlyBudget));
+  const round100 = (n: number) => Math.max(500, Math.round(n / 100) * 100);
+  return [
+    { id: 'b-rent', categoryId: 'rent', name: 'Rent & Housing', period: 'monthly', amount: round100(base * 0.30), rollover: false, rolloverAmount: 0 },
+    { id: 'b-food', categoryId: 'food', name: 'Food & Dining', period: 'monthly', amount: round100(base * 0.22), rollover: true, rolloverAmount: 0 },
+    { id: 'b-bills', categoryId: 'bills', name: 'Bills & Utilities', period: 'monthly', amount: round100(base * 0.12), rollover: false, rolloverAmount: 0 },
+    { id: 'b-fuel', categoryId: 'fuel', name: 'Fuel & Commute', period: 'monthly', amount: round100(base * 0.10), rollover: false, rolloverAmount: 0 },
+    { id: 'b-shopping', categoryId: 'shopping', name: 'Shopping', period: 'monthly', amount: round100(base * 0.10), rollover: true, rolloverAmount: 0 },
+    { id: 'b-health', categoryId: 'health', name: 'Health & Medical', period: 'monthly', amount: round100(base * 0.08), rollover: false, rolloverAmount: 0 },
+    { id: 'b-subs', categoryId: 'subscriptions', name: 'Subscriptions', period: 'monthly', amount: round100(base * 0.08), rollover: false, rolloverAmount: 0 },
+  ];
+}
+
+export function createEmptyFinanceState(): FinanceState {
+  return {
+    profile: {
+      name: '',
+      currency: 'INR',
+      language: 'en',
+      theme: 'light',
+      monthlyIncome: 60000,
+      overallMonthlyBudget: 35000,
+      hideAmounts: false,
+      pinEnabled: false,
+      pinCode: '1234',
+      lowBalanceThreshold: 5000,
+      profileMode: 'all',
+      onboarded: false,
+    },
+    accounts: [],
+    categories: DEFAULT_CATEGORIES,
+    merchantRules: [
+      { id: 'rule-1', pattern: 'swiggy', categoryId: 'food', createdBy: 'system' },
+      { id: 'rule-2', pattern: 'hpcl', categoryId: 'fuel', createdBy: 'system' },
+      { id: 'rule-3', pattern: 'kseb', categoryId: 'bills', createdBy: 'system' },
+      { id: 'rule-4', pattern: 'netflix', categoryId: 'subscriptions', createdBy: 'system' },
+    ],
+    transactions: [],
+    budgets: [],
+    people: [],
+    ious: [],
+    reminders: [],
+    goals: [],
+    rawMessages: [],
+    dismissedAlertIds: [],
+  };
+}
+
